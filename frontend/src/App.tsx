@@ -1,7 +1,7 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useState } from 'react'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
-const API_ROOT = `${API_BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/api`
+const WEB3FORMS_ACCESS_KEY = (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '').trim()
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Highlight = {
   value: string
@@ -63,7 +63,7 @@ type PortfolioPayload = {
   skills_certifications: SkillGroup[]
 }
 
-const FALLBACK_PORTFOLIO: PortfolioPayload = {
+const PORTFOLIO_DATA: PortfolioPayload = {
   profile: {
     name: 'Achmad Sabill Aldandhy Nadjar',
     headline: 'PORTOFOLIO TEKNIK',
@@ -400,10 +400,7 @@ function Tags({ items }: { items: string[] }) {
 }
 
 export default function App() {
-  const [portfolio, setPortfolio] = useState<PortfolioPayload>(FALLBACK_PORTFOLIO)
-  const [isLoading, setIsLoading] = useState<boolean>(true)
   const [activeFilter, setActiveFilter] = useState<ExperienceCategory>('all')
-  const [filteredExperiences, setFilteredExperiences] = useState<Experience[] | null>(null)
 
   const [contactName, setContactName] = useState('')
   const [contactEmail, setContactEmail] = useState('')
@@ -413,60 +410,34 @@ export default function App() {
   const [contactFeedback, setContactFeedback] = useState<{
     type: 'success' | 'error'
     text: string
+    mailtoHref?: string
   } | null>(null)
 
-  useEffect(() => {
-    const controller = new AbortController()
+  const { profile, research_projects_achievements, experiences, skills_certifications } =
+    PORTFOLIO_DATA
 
-    async function loadPortfolio() {
-      try {
-        const res = await fetch(`${API_ROOT}/portfolio`, {
-          signal: controller.signal,
-        })
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const data = (await res.json()) as Partial<PortfolioPayload>
-        if (data.profile && data.research_projects_achievements && data.experiences && data.skills_certifications) {
-          setPortfolio({
-            profile: data.profile,
-            research_projects_achievements: data.research_projects_achievements,
-            experiences: data.experiences,
-            skills_certifications: data.skills_certifications,
-          })
-        }
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          // Graceful fallback state already populated
-          console.warn('Menggunakan data fallback portofolio:', err)
-        }
-      } finally {
-        setIsLoading(false)
-      }
-    }
+  function openMailtoFallback(name: string, email: string, subject: string, message: string) {
+    const mailSubject = subject || `Pesan Portofolio dari ${name}`
+    const mailBody = [`Nama: ${name}`, `Email: ${email}`, '', message].join('\n')
+    const mailtoHref = `mailto:${profile.email}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`
+    window.location.href = mailtoHref
+    return mailtoHref
+  }
 
-    loadPortfolio()
-    return () => controller.abort()
-  }, [])
-
-  async function handleFilterChange(category: ExperienceCategory) {
+  function handleFilterChange(category: ExperienceCategory) {
     setActiveFilter(category)
-    try {
-      const res = await fetch(`${API_ROOT}/experiences?category=${encodeURIComponent(category)}`)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as { experiences?: Experience[] }
-      if (Array.isArray(data.experiences)) {
-        setFilteredExperiences(data.experiences)
-        return
-      }
-    } catch {
-      setFilteredExperiences(null)
-    }
   }
 
   async function handleContactSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setContactFeedback(null)
 
-    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+    const name = contactName.trim()
+    const email = contactEmail.trim()
+    const subject = contactSubject.trim()
+    const message = contactMessage.trim()
+
+    if (!name || !email || !message) {
       setContactFeedback({
         type: 'error',
         text: 'Mohon lengkapi nama, email, dan pesan Anda.',
@@ -474,49 +445,78 @@ export default function App() {
       return
     }
 
-    setIsSubmitting(true)
-    try {
-      const res = await fetch(`${API_ROOT}/contact`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: contactName.trim(),
-          email: contactEmail.trim(),
-          subject: contactSubject.trim(),
-          message: contactMessage.trim(),
-        }),
-      })
-      const result = (await res.json()) as { message?: string; error?: string }
-      if (!res.ok) {
-        throw new Error(result.error || 'Gagal mengirim pesan.')
-      }
-
-      setContactFeedback({
-        type: 'success',
-        text: result.message || 'Terima kasih! Pesan Anda berhasil tersimpan.',
-      })
-      setContactName('')
-      setContactEmail('')
-      setContactSubject('')
-      setContactMessage('')
-    } catch (err) {
+    if (!EMAIL_PATTERN.test(email)) {
       setContactFeedback({
         type: 'error',
-        text: (err as Error).message || 'Terjadi kesalahan saat menghubungi server.',
+        text: 'Format alamat email tidak valid.',
       })
-    } finally {
-      setIsSubmitting(false)
+      return
     }
+
+    if (WEB3FORMS_ACCESS_KEY) {
+      setIsSubmitting(true)
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            name,
+            email,
+            subject: subject || `Pesan Portofolio dari ${name}`,
+            message,
+          }),
+        })
+        const result = (await res.json()) as { success?: boolean; message?: string }
+        if (!res.ok || !result.success) {
+          throw new Error(result.message || 'Gagal mengirim pesan melalui Web3Forms.')
+        }
+
+        setContactFeedback({
+          type: 'success',
+          text: 'Terima kasih! Pesan Anda berhasil dikirim.',
+        })
+        setContactName('')
+        setContactEmail('')
+        setContactSubject('')
+        setContactMessage('')
+        return
+      } catch {
+        const mailtoHref = openMailtoFallback(name, email, subject, message)
+        setContactFeedback({
+          type: 'success',
+          text: `Aplikasi email Anda telah dibuka untuk mengirim pesan ke ${profile.email}. Terima kasih!`,
+          mailtoHref,
+        })
+        setContactName('')
+        setContactEmail('')
+        setContactSubject('')
+        setContactMessage('')
+        return
+      } finally {
+        setIsSubmitting(false)
+      }
+    }
+
+    const mailtoHref = openMailtoFallback(name, email, subject, message)
+    setContactFeedback({
+      type: 'success',
+      text: `Aplikasi email Anda telah dibuka untuk mengirim pesan ke ${profile.email}. Terima kasih!`,
+      mailtoHref,
+    })
+    setContactName('')
+    setContactEmail('')
+    setContactSubject('')
+    setContactMessage('')
   }
 
-  const { profile, research_projects_achievements, experiences, skills_certifications } = portfolio
-
   const displayedExperiences =
-    filteredExperiences !== null
-      ? filteredExperiences
-      : activeFilter === 'all'
-        ? experiences
-        : experiences.filter((exp) => exp.category === activeFilter)
+    activeFilter === 'all'
+      ? experiences
+      : experiences.filter((exp) => exp.category === activeFilter)
 
   const categoryCounts: Record<ExperienceCategory, number> = {
     all: experiences.length,
@@ -570,11 +570,6 @@ export default function App() {
           <div>
             <div className={`${mono} mb-5 flex items-center gap-3 tracking-[.13em]`}>
               <span className="h-px w-7 bg-[#4f6f52]" /> {profile.headline}
-              {isLoading && (
-                <span className="rounded-sm bg-moss px-2 py-0.5 text-xs text-muted">
-                  Memuat data...
-                </span>
-              )}
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="inline-flex items-start gap-2 rounded-sm bg-moss px-3 py-2 text-sm font-semibold text-forest">
@@ -867,7 +862,15 @@ export default function App() {
                       : 'border-[#b86b4b] bg-[#f9ece6] text-[#813d27]'
                   }`}
                 >
-                  {contactFeedback.text}
+                  <p>{contactFeedback.text}</p>
+                  {contactFeedback.mailtoHref && (
+                    <a
+                      href={contactFeedback.mailtoHref}
+                      className="mt-1 inline-block font-semibold underline hover:opacity-80"
+                    >
+                      Klik di sini jika aplikasi email belum terbuka otomatis
+                    </a>
+                  )}
                 </div>
               )}
 
