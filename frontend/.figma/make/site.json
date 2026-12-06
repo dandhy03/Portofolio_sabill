@@ -1,0 +1,12 @@
+{
+  "title": "Achmad Sabill Aldandhy Nadjar — Portofolio Teknik",
+  "language": "id",
+  "description": "Explore an engineering student’s portfolio of renewable energy projects, research, achievements, experience, skills, and contact details.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
