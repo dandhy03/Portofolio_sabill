@@ -1,3 +1,4 @@
+import PortfolioChatbot from './components/PortfolioChatbot';
 import { FormEvent, useEffect, useState } from 'react'
 import {
   AwardIcon,
@@ -1192,6 +1193,7 @@ export default function App() {
           </div>
         </div>
       )}
+      <PortfolioChatbot />
     </div>
   )
 }
