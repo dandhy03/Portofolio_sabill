@@ -898,7 +898,7 @@ export default function App() {
                     <a
                       href={profile.linkedin}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-[#0A66C2]/25 bg-[#0A66C2] px-5 text-sm font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#004182] hover:shadow-[0_12px_28px_-8px_rgba(10,102,194,0.45)]"
                     >
                       <LinkedInIcon size={19} />
@@ -1039,7 +1039,7 @@ export default function App() {
             <a
               href={profile.linkedin}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0A66C2] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[#004182]"
             >
               <LinkedInIcon size={15} />

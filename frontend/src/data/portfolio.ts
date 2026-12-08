@@ -96,8 +96,7 @@ export const PROFILE_DATA: Profile = {
   },
   email: 'aldandy0303@gmail.com',
   phone: '+62 822-9985-7767',
-  linkedin:
-    'https://www.linkedin.com/search/results/people/?keywords=Achmad%20Sabill%20Aldandhy%20Nadjar',
+  linkedin: 'https://www.linkedin.com/in/achmad-sabill-aldandhy-nadjar-94404231a/',
   portraitImage: '/images/profil.jpg.jpeg',
   highlights: [
     { value: '3.84 / 4.00', label: 'IPK Kumulatif — S1 Teknik Sistem Energi ITPLN' },
